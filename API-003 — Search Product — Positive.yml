@@ -1,0 +1,45 @@
+info:
+  name: API-003 — Search Product — Positive
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: https://automationexercise.com/api/searchProduct
+  body:
+    type: multipart-form
+    data:
+      - name: search_product
+        type: text
+        value: top
+        contentType: text
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        test("All found products contain the search term in their name or category", function () {
+            const searchTerm = "top";
+
+            const allMatch = body.products.every(product => {
+                const nameMatch = product.name.toLowerCase().includes(searchTerm);
+                const categoryMatch = product.category.category.toLowerCase().includes(searchTerm);
+                return nameMatch || categoryMatch;
+            });
+
+            expect(allMatch).to.be.true;
+        });
+
+        test("Products is an array", function () {
+            expect(Array.isArray(body.products)).to.be.true;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

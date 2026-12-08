@@ -1,0 +1,67 @@
+info:
+  name: API-019 — Search Product — Numeric Search Query
+  type: http
+  seq: 19
+
+http:
+  method: POST
+  url: https://automationexercise.com/api/searchProduct
+  body:
+    type: multipart-form
+    data:
+      - name: search_product
+        type: text
+        value: "12345"
+        contentType: text
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        test("Products is an array", function () {
+            expect(Array.isArray(body.products)).to.be.true;
+        });
+
+        test("Products array is empty", function () {
+            expect(body.products).to.be.empty;
+        });
+
+        test("HTTP Status Code is 200", function () {
+            expect(res.getStatus()).to.eql(200);
+        });
+
+        test("Response code is 200", function () {
+            expect(body.responseCode).to.eql(200);
+        });
+
+        test("Response contains required fields", function () {
+            const requiredFields = ["responseCode", "products"];
+
+            requiredFields.forEach(function (field) {
+                expect(body).to.have.property(field);
+            });
+        });
+
+        test("Response code has correct data type", function () {
+            expect(body.responseCode).to.be.a("number");
+        });
+
+        test("Numeric search returns fewer products than plain search", function () {
+            const savedProductIds = bru.getCollectionVar("greenSearchProductIds");
+
+            expect(savedProductIds).to.not.be.undefined;
+
+            const greenSearchProductIds = JSON.parse(savedProductIds);
+
+            expect(body.products.length).to.be.lessThan(greenSearchProductIds.length);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

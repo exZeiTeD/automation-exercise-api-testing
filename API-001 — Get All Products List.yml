@@ -1,0 +1,167 @@
+info:
+  name: API-001 — Get All Products List
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: https://automationexercise.com/api/productsList
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP status code is 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("responseCode is 200", function () {
+            const body = res.getBody();
+            expect(body.responseCode).to.equal(200);
+        });
+
+        test("products is an array", function () {
+            const body = res.getBody();
+            expect(body.products).to.be.an("array");
+        });
+
+        test("products array is not empty", function () {
+            const body = res.getBody();
+            expect(body.products).to.have.lengthOf.above(0);
+        });
+
+        const body = res.getBody();
+
+        test("Fancy Green Top exists in products", function () {
+            const productExists = body.products.some(
+                product => product.name === "Fancy Green Top"
+            );
+
+            expect(productExists).to.be.true;
+        });
+
+        const fancyGreenTop = body.products.find(
+            product => product.name === "Fancy Green Top"
+        );
+
+        test("Fancy Green Top has correct details", function () {
+            expect(fancyGreenTop).to.exist;
+            expect(fancyGreenTop.id).to.equal(8);
+            expect(fancyGreenTop.price).to.equal("Rs. 700");
+            expect(fancyGreenTop.brand).to.equal("Polo");
+        });
+
+        test("Fancy Green Top has correct data types", function () {
+            expect(fancyGreenTop.id).to.be.a("number");
+            expect(fancyGreenTop.name).to.be.a("string");
+            expect(fancyGreenTop.price).to.be.a("string");
+            expect(fancyGreenTop.brand).to.be.a("string");
+        });
+
+        test("Fancy Green Top has correct category values", function () {
+            expect(fancyGreenTop.category.usertype.usertype).to.equal("Women");
+            expect(fancyGreenTop.category.category).to.equal("Tops");
+        });
+
+        test("Products IDs are unique", function () {
+            const productIds = body.products.map(product => product.id);
+            const uniqueProductIds = new Set(productIds);
+
+            expect(uniqueProductIds.size).to.equal(productIds.length);
+        });
+
+        test("All products have required fields", function () {
+            const allProductsHaveRequiredFields = body.products.every(product => {
+                return product.id !== undefined && product.id !== null &&
+                    product.name !== undefined && product.name !== null &&
+                    product.price !== undefined && product.price !== null &&
+                    product.brand !== undefined && product.brand !== null &&
+                    product.category !== undefined && product.category !== null;
+            });
+
+            expect(allProductsHaveRequiredFields).to.be.true;
+        });
+
+        test("All products have correct data types", function () {
+            const allProductsHaveCorrectDataTypes = body.products.every(product => {
+                return typeof product.id === "number" &&
+                    typeof product.name === "string" &&
+                    typeof product.price === "string" &&
+                    typeof product.brand === "string" &&
+                    typeof product.category === "object";
+            });
+
+            expect(allProductsHaveCorrectDataTypes).to.be.true;
+        });
+
+        test("All products have correct category structure", function () {
+            const allProductsHaveCorrectCategoryStructure = body.products.every(product => {
+                return product.category !== null &&
+                    typeof product.category === "object" &&
+                    product.category.usertype !== null &&
+                    typeof product.category.usertype === "object" &&
+                    typeof product.category.usertype.usertype === "string" &&
+                    typeof product.category.category === "string";
+            });
+
+            expect(allProductsHaveCorrectCategoryStructure).to.be.true;
+        });
+
+        test("All products have non-empty category values", function () {
+            const allProductsHaveNonEmptyCategoryValues = body.products.every(product => {
+                return product.category.usertype.usertype.length > 0 &&
+                    product.category.category.length > 0;
+            });
+
+            expect(allProductsHaveNonEmptyCategoryValues).to.be.true;
+        });
+
+        test("All products have positive IDs", function () {
+            const allProductsHavePositiveIds = body.products.every(product => {
+                return typeof product.id === "number" && product.id > 0;
+            });
+
+            expect(allProductsHavePositiveIds).to.be.true;
+        });
+
+        test("All products have valid price format", function () {
+            const allProductsHaveValidPriceFormat = body.products.every(product => {
+                return /^Rs\. \d+$/.test(product.price);
+            });
+
+            expect(allProductsHaveValidPriceFormat).to.be.true;
+        });
+
+        test("All products have valid names", function () {
+            const allProductsHaveValidNames = body.products.every(product => {
+                return typeof product.name === "string" &&
+                    product.name.trim().length > 0;
+            });
+
+            expect(allProductsHaveValidNames).to.be.true;
+        });
+
+        test("All products have positive prices", function () {
+            const allProductsHavePositivePrices = body.products.every(product => {
+                const price = parseInt(product.price.replace("Rs. ", ""), 10);
+
+                return price > 0;
+            });
+
+            expect(allProductsHavePositivePrices).to.be.true;
+        });
+
+
+        bru.setCollectionVar("allProductsCount", body.products.length);
+
+        const allProductsIds = body.products.map(product => product.id);
+
+        bru.setCollectionVar("allProductsIds", JSON.stringify(allProductsIds));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

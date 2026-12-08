@@ -1,0 +1,59 @@
+info:
+  name: API-006 — Search Product — Empty Parameter
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: https://automationexercise.com/api/searchProduct
+  body:
+    type: multipart-form
+    data:
+      - name: search_product
+        type: text
+        value: ""
+        contentType: text
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        test("Response code is 200", function () {
+            expect(body.responseCode).to.eql(200);
+        });
+
+        test("Products is an array", function () {
+            expect(Array.isArray(body.products)).to.be.true;
+        });
+
+        test("Products array is not empty", function () {
+            expect(body.products.length).to.be.greaterThan(0);
+        });
+
+        test("HTTP Status Code is 200", function () {
+            expect(res.getStatus()).to.eql(200);
+        });
+
+        test("Empty search returns all products", function () {
+            const allProductsCount = Number(bru.getCollectionVar("allProductsCount"));
+
+            expect(body.products.length).to.eql(allProductsCount);
+        });
+
+        test("Empty search returns the same products as Get All Products List", function () {
+            const allProductsIds = JSON.parse(bru.getCollectionVar("allProductsIds"));
+
+            const emptySearchIds = body.products.map(product => product.id);
+
+            expect(emptySearchIds).to.have.members(allProductsIds);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

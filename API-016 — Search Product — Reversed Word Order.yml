@@ -1,0 +1,62 @@
+info:
+  name: API-016 — Search Product — Reversed Word Order
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: https://automationexercise.com/api/searchProduct
+  body:
+    type: multipart-form
+    data:
+      - name: search_product
+        type: text
+        value: Top Green
+        contentType: text
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        test("Products is an array", function () {
+            expect(Array.isArray(body.products)).to.be.true;
+        });
+
+        test("Products array is empty", function () {
+            expect(body.products.length).to.equal(0);
+        });
+
+        test("HTTP Status Code is 200", function () {
+            expect(res.getStatus()).to.eql(200);
+        });
+
+        test("Response code is 200", function () {
+            expect(body.responseCode).to.eql(200);
+        });
+
+        test("Response contains required fields", function () {
+            expect(body).to.have.property("responseCode");
+            expect(body).to.have.property("products");
+        });
+
+        test("Response code has correct data type", function () {
+            expect(body.responseCode).to.be.a("number");
+        });
+
+        test("Reversed word order returns fewer products than original word order", function () {
+            const greenTopSearchProductIds = JSON.parse(
+                bru.getCollectionVar("greenTopSearchProductIds")
+            );
+
+            expect(body.products.length).to.be.lessThan(greenTopSearchProductIds.length);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,178 @@
+info:
+  name: API-015 — Search Product — Multiple Words — Case Insensitive
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: https://automationexercise.com/api/searchProduct
+  body:
+    type: multipart-form
+    data:
+      - name: search_product
+        type: text
+        value: gReEn ToP
+        contentType: text
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        test("Case-insensitive search returns the same products", function () {
+            const greenTopSearchProductIds = JSON.parse(
+                bru.getCollectionVar("greenTopSearchProductIds")
+            );
+
+            const productIds = body.products.map(product => product.id);
+
+            expect(productIds).to.have.members(greenTopSearchProductIds);
+        });
+
+        test("Case-insensitive search returns the same number of products", function () {
+            const greenTopSearchProductIds = JSON.parse(
+                bru.getCollectionVar("greenTopSearchProductIds")
+            );
+
+            expect(body.products.length).to.eql(greenTopSearchProductIds.length);
+        });
+
+        test("HTTP Status Code is 200", function () {
+            expect(res.getStatus()).to.eql(200);
+        });
+
+        test("Response code is 200", function () {
+            expect(body.responseCode).to.eql(200);
+        });
+
+        test("Products is an array", function () {
+            expect(Array.isArray(body.products)).to.be.true;
+        });
+
+        test("Products array is not empty", function () {
+            expect(body.products.length).to.be.greaterThan(0);
+        });
+
+        test("All found product IDs exist in Get All Product List", function () {
+            const allProductsIds = JSON.parse(bru.getCollectionVar("allProductsIds"));
+            const productIds = body.products.map(product => product.id);
+
+            expect(allProductsIds).to.include.members(productIds);
+        });
+
+        test("All found products contain the search term in their name or category", function () {
+            const searchTerm = "green top";
+
+            const allMatch = body.products.every(product => {
+                const nameMatch = product.name.toLowerCase().includes(searchTerm);
+                const categoryMatch = product.category.category.toLowerCase().includes(searchTerm);
+                return nameMatch || categoryMatch;
+            });
+
+            expect(allMatch).to.be.true;
+        });
+
+        test("All products have required fields", function () {
+            const requiredFields = ["id", "name", "price", "brand", "category"];
+
+            const allProductsHaveRequiredFields = body.products.every(product => {
+                return requiredFields.every(field => {
+                    return product[field] !== undefined && product[field] !== null;
+                });
+            });
+
+            expect(allProductsHaveRequiredFields).to.be.true;
+        });
+
+        test("All products have correct data types", function () {
+            const allProductsHaveCorrectDataTypes = body.products.every(product => {
+                return typeof product.id === "number" &&
+                    typeof product.name === "string" &&
+                    typeof product.price === "string" &&
+                    typeof product.brand === "string" &&
+                    typeof product.category === "object" &&
+                    product.category !== null;
+            });
+
+            expect(allProductsHaveCorrectDataTypes).to.be.true;
+        });
+
+        test("All found product IDs are unique", function () {
+            const productIds = body.products.map(product => product.id);
+            const uniqueProductIds = new Set(productIds);
+
+            expect(uniqueProductIds.size).to.eql(productIds.length);
+        });
+
+        test("All found product IDs are positive", function () {
+            const allIdsArePositive = body.products.every(product => {
+                return product.id > 0;
+            });
+
+            expect(allIdsArePositive).to.be.true;
+        });
+
+        test("All found products have valid price format", function () {
+            const allPricesHaveValidFormat = body.products.every(product => {
+                return /^Rs\. \d+$/.test(product.price);
+            });
+
+            expect(allPricesHaveValidFormat).to.be.true;
+        });
+
+        test("All found products have positive prices", function () {
+            const allPricesArePositive = body.products.every(product => {
+                const price = parseInt(product.price.replace("Rs. ", ""), 10);
+                return price > 0;
+            });
+
+            expect(allPricesArePositive).to.be.true;
+        });
+
+        test("All found product names are non-empty strings", function () {
+            const allNamesAreNonEmpty = body.products.every(product => {
+                return typeof product.name === "string" &&
+                    product.name.trim().length > 0;
+            });
+
+            expect(allNamesAreNonEmpty).to.be.true;
+        });
+
+        test("All found product names are unique", function () {
+            const productNames = body.products.map(product => product.name);
+            const uniqueProductNames = new Set(productNames);
+
+            expect(uniqueProductNames.size).to.eql(productNames.length);
+        });
+
+        test("All found product brands are non-empty strings", function () {
+            const allBrandsAreNonEmpty = body.products.every(product => {
+                return typeof product.brand === "string" &&
+                    product.brand.trim().length > 0;
+            });
+
+            expect(allBrandsAreNonEmpty).to.be.true;
+        });
+
+        test("All found products have non-empty category values", function () {
+            const allCategoriesAreNonEmpty = body.products.every(product => {
+                const usertype = product.category.usertype.usertype;
+                const category = product.category.category;
+
+                return typeof usertype === "string" &&
+                    usertype.trim().length > 0 &&
+                    typeof category === "string" &&
+                    category.trim().length > 0;
+            });
+
+            expect(allCategoriesAreNonEmpty).to.be.true;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

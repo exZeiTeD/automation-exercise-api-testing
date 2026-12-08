@@ -1,0 +1,158 @@
+info:
+  name: API-008 — Search Product — Single Character
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: https://automationexercise.com/api/searchProduct
+  body:
+    type: multipart-form
+    data:
+      - name: search_product
+        type: text
+        value: a
+        contentType: text
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        test("All found products contain the search term in their name or category", function () {
+            const searchTerm = "a";
+
+            const allMatch = body.products.every(product => {
+                const nameMatch = product.name.toLowerCase().includes(searchTerm);
+                const categoryMatch = product.category.category.toLowerCase().includes(searchTerm);
+                return nameMatch || categoryMatch;
+            });
+
+            expect(allMatch).to.be.true;
+        });
+
+        test("Products array is not empty", function () {
+            expect(body.products.length).to.be.greaterThan(0);
+        });
+
+        test("Products is an array", function () {
+            expect(Array.isArray(body.products)).to.be.true;
+        });
+
+        test("Response code is 200", function () {
+            expect(body.responseCode).to.eql(200);
+        });
+
+        test("All found product IDs exist in Get All Product List", function () {
+            const allProductsIds = JSON.parse(bru.getCollectionVar("allProductsIds"));
+            const productIds = body.products.map(product => product.id);
+
+            expect(allProductsIds).to.include.members(productIds);
+        });
+
+        test("Single-character search returns fewer products than Get All Product List", function () {
+            const allProductsCount = Number(bru.getCollectionVar("allProductsCount"));
+
+            expect(body.products.length).to.be.lessThan(allProductsCount);
+        });
+
+        test("All found product IDs are unique", function () {
+            const productIds = body.products.map(product => product.id);
+            const uniqueProductIds = new Set(productIds);
+
+            expect(uniqueProductIds.size).to.eql(productIds.length);
+        });
+
+        test("All found products have required fields", function () {
+            const allFoundProductsHaveRequiredFields = body.products.every(product => {
+                return product.id !== undefined && product.id !== null &&
+                    product.name !== undefined && product.name !== null &&
+                    product.price !== undefined && product.price !== null &&
+                    product.brand !== undefined && product.brand !== null &&
+                    product.category !== undefined && product.category !== null;
+            });
+
+            expect(allFoundProductsHaveRequiredFields).to.be.true;
+        });
+
+        test("All found products have correct data types", function () {
+            const allFoundProductsHaveCorrectDataTypes = body.products.every(product => {
+                return typeof product.id === "number" &&
+                    typeof product.name === "string" &&
+                    typeof product.price === "string" &&
+                    typeof product.brand === "string" &&
+                    typeof product.category === "object";
+            });
+
+            expect(allFoundProductsHaveCorrectDataTypes).to.be.true;
+        });
+
+        test("All found product IDs are positive", function () {
+            const allFoundProductsHavePositiveIds = body.products.every(product => {
+                return typeof product.id === "number" && product.id > 0;
+            });
+
+            expect(allFoundProductsHavePositiveIds).to.be.true;
+        });
+
+        test("All found products have valid price format", function () {
+            const allFoundProductsHaveValidPriceFormat = body.products.every(product => {
+                return /^Rs\. \d+$/.test(product.price);
+            });
+
+            expect(allFoundProductsHaveValidPriceFormat).to.be.true;
+        });
+
+        test("All found products have positive prices", function () {
+            const allFoundProductsHavePositivePrices = body.products.every(product => {
+                const price = parseInt(product.price.replace("Rs. ", ""), 10);
+
+                return price > 0;
+            });
+
+            expect(allFoundProductsHavePositivePrices).to.be.true;
+        });
+
+        test("All found product names are non-empty strings", function () {
+            const allFoundProductNamesAreNonEmptyStrings = body.products.every(product => {
+                return typeof product.name === "string" && product.name.trim().length > 0;
+            });
+
+            expect(allFoundProductNamesAreNonEmptyStrings).to.be.true;
+        });
+
+        test("All found product names are unique", function () {
+            const allFoundProductNamesAreUnique =
+                body.products.length === new Set(body.products.map(product => product.name)).size;
+
+            expect(allFoundProductNamesAreUnique).to.be.true;
+        });
+
+        test("All found product brands are non-empty strings", function () {
+            const allFoundProductBrandsAreNonEmptyStrings = body.products.every(product =>
+                typeof product.brand === "string" && product.brand.trim().length > 0
+            );
+
+            expect(allFoundProductBrandsAreNonEmptyStrings).to.be.true;
+        });
+
+        test("All found products have non-empty category values", function () {
+            const allFoundProductsHaveNonEmptyCategoryValue = body.products.every(product => {
+                const usertype = product.category.usertype.usertype;
+                const category = product.category.category;
+
+                return typeof usertype === "string" && usertype.trim().length > 0 &&
+                    typeof category === "string" && category.trim().length > 0;
+            });
+
+            expect(allFoundProductsHaveNonEmptyCategoryValue).to.be.true;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

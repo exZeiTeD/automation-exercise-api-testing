@@ -1,0 +1,69 @@
+info:
+  name: API-007 — Search Product — Whitespace Parameter
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: https://automationexercise.com/api/searchProduct
+  body:
+    type: multipart-form
+    data:
+      - name: search_product
+        type: text
+        value: "   "
+        contentType: text
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        test("HTTP Status Code is 200", function () {
+            expect(res.getStatus()).to.eql(200);
+        });
+
+        test("Response code is 200", function () {
+            expect(body.responseCode).to.eql(200);
+        });
+
+        test("Products array is empty", function () {
+            expect(body.products).to.be.an("array").that.is.empty;
+        });
+
+        test("Products field exists", function () {
+            expect(body.products !== undefined && body.products !== null).to.be.true;
+        });
+
+        test("Whitespace search has the same response code as non-existing search", function () {
+            const noMatchResponseCode = Number(bru.getCollectionVar("noMatchResponseCode"));
+
+            expect(body.responseCode).to.eql(noMatchResponseCode);
+        });
+
+        test("Whitespace search returns the same number of products as non-existing search", function () {
+            const noMatchProductsCount = Number(bru.getCollectionVar("noMatchProductsCount"));
+
+            expect(body.products.length).to.eql(noMatchProductsCount);
+        });
+
+        test("Response contains required fields", function () {
+            const requiredFields = ["responseCode", "products"];
+
+            requiredFields.forEach(function (field) {
+                expect(body).to.have.property(field);
+            });
+        });
+
+        test("Response code has correct data type", function () {
+            expect(body.responseCode).to.be.a("number");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

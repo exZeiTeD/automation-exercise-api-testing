@@ -1,0 +1,40 @@
+info:
+  name: API-004 — Search Product — Negative
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: https://automationexercise.com/api/searchProduct
+  body:
+    type: multipart-form
+    data:
+      - name: search_product
+        type: text
+        value: XYZ_TEST_PRODUCT_12345
+        contentType: text
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        test("Products array is empty when no products match the search", function () {
+            expect(body.products).to.be.empty;
+        });
+
+        test("Products is an array", function () {
+            expect(Array.isArray(body.products)).to.be.true;
+        });
+
+        bru.setCollectionVar("noMatchResponseCode", body.responseCode);
+        bru.setCollectionVar("noMatchProductsCount", body.products.length);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
